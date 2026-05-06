@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NS.sober — Wharf Rat Recovery Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Quicksand:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Quicksand', sans-serif; background: #0d0a1a; color: #e8e0f0; min-height: 100vh; overflow-x: hidden; }
+.container { max-width: 1400px; margin: 0 auto; padding: 0 1rem; }
+@media(min-width:640px){.container{padding:0 1.5rem;}}
+@media(min-width:1024px){.container{padding:0 2rem;}}
+
+/* Dead Colors */
+:root {
+  --dead-purple: #6b2fa0;
+  --dead-blue: #2a4494;
+  --dead-red: #c0392b;
+  --dead-orange: #e67e22;
+  --dead-gold: #f1c40f;
+  --dead-green: #27ae60;
+  --dead-pink: #e056a0;
+  --dead-indigo: #1a1040;
+  --dead-deep: #0d0a1a;
+  --wharf-yellow: #f4d03f;
+}
+
+/* Ticker */
+.ticker-wrap { width: 100%; overflow: hidden; background: linear-gradient(90deg, var(--dead-purple), var(--dead-blue), var(--dead-purple)); }
+.ticker-inner { display: flex; align-items: center; }
+.ticker-label { display: flex; align-items: center; gap: 6px; padding: 8px 16px; background: var(--dead-red); flex-shrink: 0; z-index: 2; animation: breaking-flash 1.2s ease-in-out infinite; }
+.ticker-label span { color: #fff; font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+.ticker-scroll { overflow: hidden; flex: 1; }
+.ticker-track { display: flex; white-space: nowrap; animation: ticker-scroll 50s linear infinite; }
+.ticker-item { display: inline-flex; align-items: center; padding: 8px 32px; font-size: 13px; font-weight: 600; color: #fff; }
+.ticker-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 12px; }
+.ticker-dot.rose { background: var(--dead-red); }
+.ticker-dot.bolt { background: var(--dead-gold); }
+
+/* Hero */
+.hero { position: relative; min-height: 560px; overflow: hidden; }
+.hero-bg { position: absolute; inset: 0; }
+.hero-bg img { width: 100%; height: 100%; object-fit: cover; }
+.hero-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,10,26,0.3) 0%, rgba(13,10,26,0.8) 60%, rgba(13,10,26,1) 100%); }
+.hero-content { position: relative; z-index: 10; padding: 48px 0 64px; display: flex; align-items: center; gap: 32px; }
+.hero-left { flex: 1; text-align: left; }
+.hero-right { display: none; flex-shrink: 0; }
+@media(min-width:1024px){ .hero-right { display: block; } }
+.hero-badges { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.badge-live { padding: 4px 14px; font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; background: var(--dead-purple); color: #fff; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2); }
+.badge-season { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.1em; opacity: 0.5; }
+.hero-title { font-family: 'Abril Fatface', serif; font-size: clamp(56px, 9vw, 120px); line-height: 1; letter-spacing: -1px; }
+.hero-title .purple { color: var(--dead-purple); }
+.hero-title .gold { color: var(--dead-gold); }
+.hero-title .white { color: #fff; }
+.hero-subtitle { font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--wharf-yellow); margin-top: 8px; opacity: 0.8; }
+.hero-desc { font-size: 17px; margin-top: 12px; opacity: 0.6; max-width: 520px; line-height: 1.6; }
+.hero-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 80px; background: var(--dead-deep); clip-path: polygon(0 100%, 100% 40%, 100% 100%, 0 100%); }
+.mascot { width: 240px; height: 240px; object-fit: contain; filter: drop-shadow(0 0 40px rgba(107,47,160,0.4)); }
+
+/* Score Gauge */
+.score-section { text-align: center; margin-top: 32px; }
+.score-status { display: inline-block; padding: 6px 20px; font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; border-radius: 20px; animation: warning-pulse 1.5s ease-in-out infinite; }
+.score-status.warning { background: var(--dead-orange); color: #1a1040; }
+.score-status.critical { background: var(--dead-red); color: #fff; }
+.score-number { font-family: 'Abril Fatface', serif; font-size: clamp(90px, 14vw, 160px); line-height: 1; position: relative; display: inline-block; margin-top: 8px; }
+.score-max { position: absolute; right: -28px; top: 12px; font-family: 'Space Mono', monospace; font-size: 20px; opacity: 0.5; }
+.score-bar-wrap { max-width: 420px; margin: 20px auto 0; }
+.score-bar-bg { height: 10px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
+.score-bar-fill { height: 100%; border-radius: 99px; animation: score-fill 1.8s ease-out; }
+.score-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; font-family: 'Space Mono', monospace; opacity: 0.4; }
+.score-formula { font-family: 'Space Mono', monospace; font-size: 10px; opacity: 0.35; margin-top: 16px; }
+
+/* Meta Heuristic Quote */
+.meta-quote { margin-top: 24px; padding: 16px 20px; border-left: 3px solid var(--dead-purple); background: rgba(107,47,160,0.08); border-radius: 0 8px 8px 0; max-width: 500px; }
+.meta-quote p { font-style: italic; font-size: 14px; opacity: 0.7; line-height: 1.5; }
+.meta-quote .attr { font-family: 'Space Mono', monospace; font-size: 10px; opacity: 0.4; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* Warning Banner */
+.warning-banner { position: relative; overflow: hidden; background: linear-gradient(135deg, var(--dead-red) 0%, #7a1812 50%, var(--dead-red) 100%); }
+.warning-stripes { position: absolute; inset: 0; opacity: 0.08; background-image: repeating-linear-gradient(-45deg, transparent, transparent 12px, rgba(0,0,0,0.3) 12px, rgba(0,0,0,0.3) 24px); }
+.warning-content { position: relative; z-index: 2; padding: 14px 0; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.warning-badge { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.warning-badge span { font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; color: #fff; text-transform: uppercase; }
+.warning-divider { width: 1px; height: 24px; background: rgba(255,255,255,0.3); }
+.warning-text { font-size: 14px; color: rgba(255,255,255,0.9); line-height: 1.4; }
+
+/* Sections */
+.section { padding: 64px 0; position: relative; }
+.section-bg { position: absolute; inset: 0; opacity: 0.15; }
+.section-bg img { width: 100%; height: 100%; object-fit: cover; }
+.section-overlay { position: absolute; inset: 0; background: rgba(13,10,26,0.92); }
+.section-content { position: relative; z-index: 10; }
+.section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.section-header .line { flex: 1; height: 1px; }
+.section-header h3 { font-family: 'Abril Fatface', serif; font-size: 20px; white-space: nowrap; }
+.grid-2 { display: grid; grid-template-columns: 1fr; gap: 32px; }
+@media(min-width:1024px){ .grid-2 { grid-template-columns: 1fr 1fr; } }
+.panel { background: rgba(26,16,64,0.6); border: 1px solid rgba(107,47,160,0.2); border-radius: 12px; padding: 24px; backdrop-filter: blur(4px); }
+
+/* Chart */
+.chart-wrap { width: 100%; }
+.chart-svg { width: 100%; height: 280px; }
+.chart-line { fill: none; stroke: var(--dead-red); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chart-area { fill: url(#nsAreaGrad); }
+.chart-dot { fill: var(--dead-gold); stroke: var(--dead-gold); stroke-width: 2; }
+.chart-grid { stroke: rgba(255,255,255,0.04); stroke-width: 1; }
+.chart-ref { stroke-dasharray: 6 4; stroke-width: 1; }
+.chart-label { font-family: 'Space Mono', monospace; font-size: 10px; fill: rgba(255,255,255,0.35); }
+.chart-ref-label { font-family: 'Space Mono', monospace; font-size: 9px; }
+
+/* Category Breakdown */
+.cat-item { background: rgba(26,16,64,0.5); border: 1px solid rgba(107,47,160,0.15); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.cat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cat-name { font-family: 'Quicksand', sans-serif; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.8); }
+.cat-meta { display: flex; align-items: center; gap: 12px; }
+.cat-weight { font-family: 'Space Mono', monospace; font-size: 10px; opacity: 0.4; }
+.cat-score { font-family: 'Abril Fatface', serif; font-size: 28px; }
+.cat-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.cat-bar-fill { height: 100%; border-radius: 99px; }
+
+/* Heuristic Cards */
+.heuristics-section { padding: 64px 0; }
+.heuristics-title { display: flex; align-items: center; gap: 16px; margin-bottom: 40px; }
+.heuristics-title .accent-bar { width: 4px; height: 48px; background: linear-gradient(180deg, var(--dead-purple), var(--dead-gold), var(--dead-red)); border-radius: 2px; }
+.heuristics-title h2 { font-family: 'Abril Fatface', serif; font-size: clamp(22px, 3.5vw, 32px); color: #fff; }
+.heuristics-title p { font-size: 13px; opacity: 0.4; margin-top: 4px; }
+.cat-section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; margin-top: 40px; }
+.cat-section-header h3 { font-family: 'Quicksand', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.cat-section-header .weight-badge { font-family: 'Space Mono', monospace; font-size: 10px; padding: 3px 10px; border-radius: 12px; }
+.cards-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media(min-width:768px){ .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+@media(min-width:1200px){ .cards-grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+/* Card */
+.card { position: relative; overflow: hidden; border-radius: 12px; background: rgba(26,16,64,0.5); border: 1px solid rgba(107,47,160,0.15); padding: 18px; transition: transform 0.2s, box-shadow 0.2s; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(107,47,160,0.2); }
+.card-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 12px 12px 0 0; }
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.card-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.card-info h4 { font-family: 'Quicksand', sans-serif; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.9); }
+.card-info .card-meta { font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.35; margin-top: 2px; }
+.card-badge { font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 10px; text-transform: uppercase; border-radius: 12px; }
+.card-score { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+.card-score .big { font-family: 'Abril Fatface', serif; font-size: 38px; line-height: 1; }
+.card-score .change { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; padding-bottom: 6px; }
+.card-score .change-label { font-family: 'Space Mono', monospace; font-size: 9px; opacity: 0.35; display: block; }
+.card-raw { font-size: 12px; opacity: 0.55; margin-bottom: 10px; }
+.card-sparkline { height: 36px; margin: 0 -4px; }
+.card-sparkline svg { width: 100%; height: 100%; }
+.card-joke { font-size: 11px; font-style: italic; opacity: 0.35; margin-top: 10px; line-height: 1.4; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px; }
+
+/* Two Sets Visual */
+.two-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 12px; border-radius: 8px; overflow: hidden; }
+.two-sets .set { padding: 12px; text-align: center; }
+.two-sets .set h5 { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 4px; }
+.two-sets .set p { font-size: 11px; opacity: 0.6; }
+.set-1 { background: rgba(42,68,148,0.3); }
+.set-2 { background: rgba(107,47,160,0.3); }
+
+/* Stats Table */
+.table-section { position: relative; padding: 64px 0; overflow: hidden; }
+.table-section .bg { position: absolute; inset: 0; opacity: 0.08; }
+.table-section .bg img { width: 100%; height: 100%; object-fit: cover; }
+.table-section .overlay { position: absolute; inset: 0; background: rgba(13,10,26,0.95); }
+.table-section .content { position: relative; z-index: 10; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 13px; overflow-x: auto; display: block; }
+@media(min-width:1024px){ .stats-table { display: table; } }
+.stats-table th { font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 12px 10px; text-align: center; background: rgba(26,16,64,0.6); }
+.stats-table th:nth-child(1), .stats-table th:nth-child(2) { text-align: left; color: var(--dead-gold); }
+.stats-table th:nth-child(n+3):nth-child(-n+8) { color: rgba(255,255,255,0.35); }
+.stats-table th:last-child { color: var(--dead-gold); }
+.stats-table td { padding: 10px 10px; text-align: center; }
+.stats-table tr:nth-child(even) { background: rgba(26,16,64,0.3); }
+.stats-table tr:nth-child(odd) { background: rgba(13,10,26,0.5); }
+.stats-table tr:hover { background: rgba(107,47,160,0.15); }
+.stats-table .name-cell { text-align: left; }
+.stats-table .name-cell strong { color: rgba(255,255,255,0.9); font-weight: 600; }
+.stats-table .name-cell .cat-tag { font-family: 'Space Mono', monospace; font-size: 9px; opacity: 0.3; text-transform: uppercase; margin-left: 8px; }
+.stats-table .score-cell { font-family: 'Abril Fatface', serif; font-size: 15px; }
+.stats-table .status-badge { font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 10px; border-radius: 12px; text-transform: uppercase; display: inline-block; }
+
+/* Footer */
+.footer { padding: 40px 0; background: rgba(13,10,26,0.95); border-top: 1px solid rgba(107,47,160,0.15); }
+.footer-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+@media(min-width:768px){ .footer-inner { flex-direction: row; justify-content: space-between; text-align: right; } }
+.footer-logo { font-family: 'Abril Fatface', serif; font-size: 24px; }
+.footer-logo .purple { color: var(--dead-purple); }
+.footer-logo .gold { color: var(--dead-gold); }
+.footer-logo .dim { color: rgba(255,255,255,0.4); }
+.footer-version { font-family: 'Space Mono', monospace; font-size: 10px; opacity: 0.3; margin-left: 12px; }
+.footer-formula { font-size: 11px; opacity: 0.3; }
+.footer-tagline { font-family: 'Space Mono', monospace; font-size: 10px; opacity: 0.2; margin-top: 4px; font-style: italic; }
+
+/* Animations */
+@keyframes ticker-scroll { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+@keyframes warning-pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+@keyframes breaking-flash { 0%,100%{background-color:var(--dead-red)} 50%{background-color:#e74c3c} }
+@keyframes score-fill { from{width:0} }
+@keyframes fade-up { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+.fade-up { animation: fade-up 0.6s ease-out forwards; }
+
+/* Psychedelic border glow */
+.glow-border { box-shadow: 0 0 20px rgba(107,47,160,0.15), inset 0 0 20px rgba(107,47,160,0.05); }
+</style>
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-inner">
+    <div class="ticker-label">
+      <span>&#9889; WHARF RAT</span>
+    </div>
+    <div class="ticker-scroll">
+      <div class="ticker-track" id="ticker-track"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg">
+    <img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663324464762/WxsCQaJXZtNftXfVci2dLV/ns-hero-banner-XxAcsx53HQ9P4RyrotsWXZ.webp" alt="">
+    <div class="hero-overlay"></div>
+  </div>
+  <div class="container hero-content">
+    <div class="hero-left">
+      <div class="hero-badges">
+        <span class="badge-live">&#127801; LIVE SETLIST</span>
+        <span class="badge-season">TOUR 2025-26</span>
+      </div>
+      <h1 class="hero-title"><span class="purple">NS</span><span class="gold">.</span><span class="white">SOBER</span></h1>
+      <p class="hero-subtitle">Wharf Rat Recovery Dashboard</p>
+      <p class="hero-desc">Tracking sobriety through the lens of a Deadhead. Because recovery needs both a first set and a second set.</p>
+      <div class="score-section" id="score-section"></div>
+      <div class="meta-quote">
+        <p>"Are you a Wharf Rat or just a rat on the wharf?"</p>
+        <div class="attr">The Meta-Heuristic</div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <img class="mascot" src="https://d2xsxph8kpxj0f.cloudfront.net/310519663324464762/WxsCQaJXZtNftXfVci2dLV/ns-dancing-bear-dqVNC3hMGmbRuj9PLNUg6Q.webp" alt="Wharf Rat Dancing Bear">
+    </div>
+  </div>
+  <div class="hero-bottom"></div>
+</section>
+
+<!-- WARNING BANNER -->
+<div class="warning-banner" id="warning-banner"></div>
+
+<!-- TREND + CATEGORY -->
+<section class="section">
+  <div class="section-bg"><img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663324464762/WxsCQaJXZtNftXfVci2dLV/ns-stats-bg-MMSDDp9W8NQak8APEwu7ts.webp" alt=""></div>
+  <div class="section-overlay"></div>
+  <div class="container section-content">
+    <div class="grid-2">
+      <div class="panel glow-border">
+        <div class="section-header">
+          <div class="line" style="background:rgba(241,196,15,0.3)"></div>
+          <h3 style="color:var(--dead-gold)">6-Month Trend</h3>
+          <div class="line" style="background:rgba(241,196,15,0.3)"></div>
+        </div>
+        <div class="chart-wrap" id="trend-chart"></div>
+        <!-- Two Sets Visual -->
+        <div class="two-sets">
+          <div class="set set-1">
+            <h5>First Set = AA</h5>
+            <p>Structure, grounding, opening</p>
+          </div>
+          <div class="set set-2">
+            <h5>Second Set = The Dead</h5>
+            <p>Exploratory, spiritual, expansive</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel glow-border">
+        <div class="section-header">
+          <div class="line" style="background:rgba(107,47,160,0.4)"></div>
+          <h3 style="color:var(--dead-purple)">Category Breakdown</h3>
+          <div class="line" style="background:rgba(107,47,160,0.4)"></div>
+        </div>
+        <div id="category-breakdown"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HEURISTIC CARDS -->
+<section class="heuristics-section">
+  <div class="container">
+    <div class="heuristics-title">
+      <div class="accent-bar"></div>
+      <div>
+        <h2>The Wharf Rat Heuristics</h2>
+        <p>Individual metric breakdown — where the music meets the program</p>
+      </div>
+    </div>
+    <div id="cards-container"></div>
+  </div>
+</section>
+
+<!-- Wavy Divider -->
+<div style="height:60px;background:linear-gradient(135deg,var(--dead-purple),var(--dead-red));clip-path:polygon(0 0,100% 40%,100% 100%,0 60%);margin-top:-20px"></div>
+
+<!-- STATS TABLE -->
+<section class="table-section">
+  <div class="bg"><img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663324464762/WxsCQaJXZtNftXfVci2dLV/ns-warning-bg-4S4iwPyJRzpk4sUbbsKdUX.webp" alt=""></div>
+  <div class="overlay"></div>
+  <div class="container content">
+    <div class="section-header" style="margin-bottom:24px">
+      <div class="line" style="background:rgba(39,174,96,0.3)"></div>
+      <h3 style="color:var(--dead-green)">Full Tour Stats</h3>
+      <div class="line" style="background:rgba(39,174,96,0.3)"></div>
+    </div>
+    <table class="stats-table" id="stats-table"></table>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container footer-inner">
+    <div>
+      <span class="footer-logo"><span class="purple">NS</span><span class="gold">.</span><span class="dim">SOBER</span></span>
+      <span class="footer-version">v1.0 — Tour 2025-26</span>
+    </div>
+    <div>
+      <p class="footer-formula">Score = 40% AA Program Health + 30% Dead as Recovery Tool + 30% Set & Setting Safety</p>
+      <p class="footer-tagline">"I'll get up and fly away" — but with a flight plan this time</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+// NS.sober Synthetic Data — Wharf Rat Deadhead Heuristics
+const heuristics = [
+  { id:1, name:"The August West Heuristic", short:"August West", cat:"program", scores:[86,80,72,60,48,36], raw:["Strong plan","Good plan","Loose plan","Vibing only","Hope-based","No plan"], unit:"flight plan status", joke:"Does the person have concrete recovery actions, or are they just vibing on hope?", icon:"&#9992;" },
+  { id:2, name:"Meeting Frequency", short:"Meetings", cat:"program", scores:[90,84,75,62,50,40], raw:["5x/wk","4x/wk","3x/wk","1-2x/wk","1x/wk","Skipping"], unit:"meetings/week", joke:"Dropping below baseline without replacement is the warning signal.", icon:"&#128101;" },
+  { id:3, name:"Sponsor Contact", short:"Sponsor", cat:"program", scores:[85,78,68,55,42,32], raw:["2x/wk","Weekly","Bi-weekly","Monthly","Ghosting","Silent"], unit:"contact freq", joke:"Going silent for 2+ weeks = the music stopped but nobody noticed.", icon:"&#128222;" },
+  { id:4, name:"Step Work Progress", short:"Step Work", cat:"program", scores:[82,76,70,58,45,35], raw:["Active","Engaged","Slow","Stalled","Stuck","Abandoned"], unit:"engagement level", joke:"Stalled on the same step for months with no discussion.", icon:"&#128220;" },
+  { id:5, name:"The Set & Setting Heuristic", short:"Set & Setting", cat:"setting", scores:[80,74,65,52,38,28], raw:["-4 risk","-2 risk","0 risk","+3 risk","+6 risk","+9 risk"], unit:"risk score", joke:"Going alone + no exit plan + lot scene without purpose = danger zone.", icon:"&#127926;" },
+  { id:6, name:"Wharf Rat Participation", short:"Wharf Rat", cat:"dead", scores:[88,82,74,60,44,30], raw:["Every show","Most shows","Sometimes","Rarely","Skipping","Avoiding"], unit:"setbreak circles", joke:"Skipping Wharf Rats while still attending shows is the canary in the coal mine.", icon:"&#128997;" },
+  { id:7, name:"The Tape Trader Heuristic", short:"Tape Trader", cat:"dead", scores:[78,72,64,54,42,34], raw:["Sharing","Active","Passive","Hoarding","Isolating","Romanticizing"], unit:"sharing index", joke:"Are they sharing recovery or hoarding it? Healthy = making sober playlists for newcomers.", icon:"&#127932;" },
+  { id:8, name:"The Dark Star Heuristic", short:"Dark Star", cat:"dead", scores:[84,76,66,54,40,30], raw:["Present","Mostly","Struggling","Reaching","Escaping","Using"], unit:"tolerance level", joke:"Can they sit in the formless space without using? The jam teaches you — feelings crest and resolve.", icon:"&#11088;" },
+  { id:9, name:"Music as Meditation vs Escape", short:"Music Use", cat:"dead", scores:[80,74,65,52,38,26], raw:["Meditation","Processing","Mixed","Avoidance","Escapism","12+ hrs/day"], unit:"usage quality", joke:"Using lyrics/jams for emotional processing vs. using music to AVOID processing feelings.", icon:"&#127911;" },
+  { id:10, name:"The Two Sets Heuristic", short:"Two Sets", cat:"setting", scores:[82,75,66,52,40,28], raw:["Balanced","Mostly","Leaning","One-sided","All Dead","No program"], unit:"balance index", joke:"All AA and no joy = white-knuckling. All Dead and no program = spiritual bypassing.", icon:"&#9775;" },
+];
+
+const months = ["Nov '25","Dec '25","Jan '26","Feb '26","Mar '26","Apr '26"];
+
+const tickerMessages = [
+  "SETBREAK: NS hasn't attended Wharf Rat circle in 3 shows — yellow badge collecting dust",
+  "DARK STAR: Tolerance for sitting with feelings at all-time low — reaching for distractions",
+  "LOT REPORT: Hanging on Shakedown Street without going inside — risk score climbing",
+  "TAPE ALERT: 14 hours of archive listening yesterday — escapism or spiritual practice? Signs point to escape",
+  "AUGUST WEST: 'I'll get up and fly away' but still no flight plan after 6 months of promises",
+  "SET & SETTING: Went to last show alone, no exit plan, no sober contacts — risk score +9",
+  "SPONSOR: Voicemail from sponsor unreturned for 3 weeks — going silent is the warning",
+  "TWO SETS: All Dead, no program — 'the music IS my meeting' rationalization detected",
+  "STEP WORK: Stalled on Step 4 for 5 months — no discussion with sponsor",
+  "META: Is the Dead integrated into recovery, or replacing it? Current trajectory says replacing.",
+];
+
+function getColor(score) {
+  if (score >= 75) return '#27ae60';
+  if (score >= 55) return '#f1c40f';
+  if (score >= 35) return '#e67e22';
+  return '#c0392b';
+}
+
+function getStatus(score) {
+  if (score >= 75) return 'THRIVING';
+  if (score >= 55) return 'DRIFTING';
+  if (score >= 35) return 'WARNING';
+  return 'DANGER';
+}
+
+function getCompositeScores() {
+  return months.map((_, i) => {
+    let sum = 0, w = 0;
+    heuristics.forEach(h => {
+      const weight = h.cat === 'program' ? 0.1 : (h.cat === 'dead' ? 0.075 : 0.15);
+      sum += h.scores[i] * weight;
+      w += weight;
+    });
+    return Math.round(sum / w);
+  });
+}
+
+// Render Ticker
+const tickerTrack = document.getElementById('ticker-track');
+const doubled = [...tickerMessages, ...tickerMessages];
+tickerTrack.innerHTML = doubled.map((msg, i) => 
+  `<span class="ticker-item"><span class="ticker-dot ${i % 2 === 0 ? 'rose' : 'bolt'}"></span>${msg}</span>`
+).join('');
+
+// Render Score
+const scores = getCompositeScores();
+const currentScore = scores[5];
+const scoreColor = getColor(currentScore);
+const scoreStatus = getStatus(currentScore);
+document.getElementById('score-section').innerHTML = `
+  <div class="score-status ${currentScore < 35 ? 'critical' : 'warning'}">${scoreStatus}</div>
+  <div><span class="score-number" style="color:${scoreColor}">${currentScore}<span class="score-max" style="color:${scoreColor}">/100</span></span></div>
+  <div class="score-bar-wrap">
+    <div class="score-bar-bg"><div class="score-bar-fill" style="width:${currentScore}%;background:linear-gradient(90deg,${scoreColor},${scoreColor}cc);box-shadow:0 0 12px ${scoreColor}66"></div></div>
+    <div class="score-labels">
+      <span>0</span>
+      <span style="color:var(--dead-red)">DANGER</span>
+      <span style="color:var(--dead-orange)">WARNING</span>
+      <span style="color:var(--dead-gold)">DRIFTING</span>
+      <span style="color:var(--dead-green)">THRIVING</span>
+      <span>100</span>
+    </div>
+  </div>
+  <p class="score-formula">Score = 40% AA Program + 30% Dead as Recovery Tool + 30% Set & Setting</p>
+`;
+
+// Warning Banner
+const banner = document.getElementById('warning-banner');
+if (currentScore < 55) {
+  banner.innerHTML = `
+    <div class="warning-stripes"></div>
+    <div class="container warning-content">
+      <div class="warning-badge"><span>&#9888; ${scoreStatus} ZONE</span></div>
+      <div class="warning-divider"></div>
+      <div class="warning-text">${currentScore < 35 
+        ? "Multiple heuristics in the red. The Dead is replacing recovery, not supporting it. Sponsor contact critical. Immediate course correction needed."
+        : "Score trending downward. Several metrics approaching danger levels. Is the music still serving recovery, or has it become the escape?"}</div>
+    </div>
+  `;
+}
+
+// Trend Chart
+document.getElementById('trend-chart').innerHTML = `
+<svg class="chart-svg" viewBox="0 0 600 260">
+  <defs><linearGradient id="nsAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${'#c0392b'}" stop-opacity="0.35"/><stop offset="100%" stop-color="${'#c0392b'}" stop-opacity="0.03"/></linearGradient></defs>
+  <line x1="60" y1="30" x2="560" y2="30" class="chart-grid"/>
+  <line x1="60" y1="80" x2="560" y2="80" class="chart-grid"/>
+  <line x1="60" y1="130" x2="560" y2="130" class="chart-grid"/>
+  <line x1="60" y1="180" x2="560" y2="180" class="chart-grid"/>
+  <line x1="60" y1="230" x2="560" y2="230" class="chart-grid"/>
+  <line x1="60" y1="80" x2="560" y2="80" class="chart-ref" stroke="#27ae60"/>
+  <text x="565" y="83" class="chart-ref-label" fill="#27ae60">THRIVING</text>
+  <line x1="60" y1="130" x2="560" y2="130" class="chart-ref" stroke="#f1c40f"/>
+  <text x="565" y="133" class="chart-ref-label" fill="#f1c40f">DRIFTING</text>
+  <line x1="60" y1="180" x2="560" y2="180" class="chart-ref" stroke="#e67e22"/>
+  <text x="565" y="183" class="chart-ref-label" fill="#e67e22">WARNING</text>
+  <text x="45" y="34" class="chart-label" text-anchor="end">100</text>
+  <text x="45" y="84" class="chart-label" text-anchor="end">75</text>
+  <text x="45" y="134" class="chart-label" text-anchor="end">55</text>
+  <text x="45" y="184" class="chart-label" text-anchor="end">35</text>
+  <text x="45" y="234" class="chart-label" text-anchor="end">0</text>
+  ${months.map((m, i) => `<text x="${100 + i * 92}" y="252" class="chart-label" text-anchor="middle">${m}</text>`).join('')}
+  <polygon class="chart-area" points="${scores.map((s, i) => `${100 + i * 92},${230 - (s / 100) * 200}`).join(' ')} ${100 + 5 * 92},230 100,230"/>
+  <polyline class="chart-line" points="${scores.map((s, i) => `${100 + i * 92},${230 - (s / 100) * 200}`).join(' ')}"/>
+  ${scores.map((s, i) => `<circle cx="${100 + i * 92}" cy="${230 - (s / 100) * 200}" r="5" class="chart-dot"/>`).join('')}
+</svg>`;
+
+// Category Breakdown
+const categories = [
+  { key: 'program', label: 'AA Program Health (First Set)', weight: '40%' },
+  { key: 'dead', label: 'Dead as Recovery Tool (Second Set)', weight: '30%' },
+  { key: 'setting', label: 'Set & Setting Safety', weight: '30%' },
+];
+document.getElementById('category-breakdown').innerHTML = categories.map(cat => {
+  const catH = heuristics.filter(h => h.cat === cat.key);
+  const avg = Math.round(catH.reduce((s, h) => s + h.scores[5], 0) / catH.length);
+  const color = getColor(avg);
+  return `<div class="cat-item">
+    <div class="cat-header">
+      <span class="cat-name">${cat.label}</span>
+      <div class="cat-meta">
+        <span class="cat-weight">${cat.weight}</span>
+        <span class="cat-score" style="color:${color}">${avg}</span>
+      </div>
+    </div>
+    <div class="cat-bar"><div class="cat-bar-fill" style="width:${avg}%;background:${color};box-shadow:0 0 8px ${color}44"></div></div>
+  </div>`;
+}).join('');
+
+// Heuristic Cards
+function makeSparkline(scores, color) {
+  const w = 200, h = 36, pad = 4;
+  const min = Math.min(...scores) - 5, max = Math.max(...scores) + 5;
+  const points = scores.map((s, i) => {
+    const x = pad + (i / (scores.length - 1)) * (w - pad * 2);
+    const y = h - pad - ((s - min) / (max - min)) * (h - pad * 2);
+    return `${x},${y}`;
+  }).join(" ");
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${points}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function renderCard(h) {
+  const score = h.scores[5];
+  const prev = h.scores[4];
+  const change = score - prev;
+  const color = getColor(score);
+  const status = getStatus(score);
+  return `
+    <div class="card">
+      <div class="card-accent" style="background:linear-gradient(90deg,${color},transparent)"></div>
+      <div class="card-top">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="card-icon" style="background:${color}18;font-size:18px">${h.icon}</div>
+          <div class="card-info">
+            <h4>${h.short}</h4>
+            <span class="card-meta">#${h.id} &mdash; ${h.cat}</span>
+          </div>
+        </div>
+        <span class="card-badge" style="background:${color}20;color:${color}">${status}</span>
+      </div>
+      <div class="card-score">
+        <span class="big" style="color:${color}">${score}</span>
+        <div>
+          <span class="change" style="color:${change >= 0 ? '#27ae60' : '#c0392b'}">${change >= 0 ? '+' : ''}${change}</span>
+          <span class="change-label">vs last month</span>
+        </div>
+      </div>
+      <div class="card-raw">Current: <strong>${h.raw[5]}</strong> ${h.unit}</div>
+      <div class="card-sparkline">${makeSparkline(h.scores, color)}</div>
+      <p class="card-joke">"${h.joke}"</p>
+    </div>
+  `;
+}
+
+const catSections = [
+  { key: 'program', label: 'AA Program Health', color: 'var(--dead-blue)', weight: '40%', icon: '&#128218;' },
+  { key: 'dead', label: 'Dead as Recovery Tool', color: 'var(--dead-purple)', weight: '30%', icon: '&#127801;' },
+  { key: 'setting', label: 'Set & Setting Safety', color: 'var(--dead-orange)', weight: '30%', icon: '&#9889;' },
+];
+
+document.getElementById('cards-container').innerHTML = catSections.map(cat => {
+  const catCards = heuristics.filter(h => h.cat === cat.key);
+  return `
+    <div class="cat-section-header">
+      <span style="font-size:16px">${cat.icon}</span>
+      <h3 style="color:${cat.color}">${cat.label}</h3>
+      <span class="weight-badge" style="background:${cat.color}20;color:${cat.color}">${cat.weight} weight</span>
+    </div>
+    <div class="cards-grid cards-grid-3">${catCards.map(renderCard).join('')}</div>
+  `;
+}).join('');
+
+// Stats Table
+document.getElementById('stats-table').innerHTML = `
+  <thead><tr>
+    <th>#</th><th>Heuristic</th>
+    ${months.map(m => `<th>${m}</th>`).join('')}
+    <th>Status</th>
+  </tr></thead>
+  <tbody>
+    ${heuristics.map(h => {
+      const score = h.scores[5];
+      const color = getColor(score);
+      const status = getStatus(score);
+      return `<tr>
+        <td style="font-family:'Space Mono',monospace;font-size:11px;opacity:0.4;text-align:left;padding-left:12px">${h.id}</td>
+        <td class="name-cell"><strong>${h.short}</strong><span class="cat-tag">${h.cat}</span></td>
+        ${h.scores.map(s => `<td class="score-cell" style="color:${getColor(s)}">${s}</td>`).join('')}
+        <td><span class="status-badge" style="background:${color}20;color:${color}">${status}</span></td>
+      </tr>`;
+    }).join('')}
+  </tbody>
+`;
+</script>
+</body>
+</html>
