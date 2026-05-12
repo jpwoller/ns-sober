@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NS.sober — Wharf Rat Recovery Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Quicksand:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Quicksand',sans-serif;background:#0d0a1a;color:#e8e0f0;min-height:100vh;overflow-x:hidden}
+.container{max-width:1400px;margin:0 auto;padding:0 1rem}
+@media(min-width:640px){.container{padding:0 1.5rem}}
+@media(min-width:1024px){.container{padding:0 2rem}}
+:root{--dp:#6b2fa0;--db:#2a4494;--dr:#c0392b;--do:#e67e22;--dg:#f1c40f;--dgr:#27ae60;--di:#1a1040;--dd:#0d0a1a}
+
+/* Ticker */
+.ticker{width:100%;overflow:hidden;background:linear-gradient(90deg,var(--dp),var(--db),var(--dp))}
+.ticker-inner{display:flex;align-items:center}
+.ticker-label{display:flex;align-items:center;gap:6px;padding:8px 16px;background:var(--dgr);flex-shrink:0;z-index:2}
+.ticker-label span{color:#fff;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.ticker-scroll{overflow:hidden;flex:1}
+.ticker-track{display:flex;white-space:nowrap;animation:scroll 50s linear infinite}
+.ticker-item{display:inline-flex;align-items:center;padding:8px 32px;font-size:13px;font-weight:600;color:#fff}
+.ticker-item::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:12px;background:var(--dg)}
+.ticker-item:nth-child(odd)::before{background:var(--dgr)}
+@keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* Hero */
+.hero{position:relative;min-height:560px;overflow:hidden}
+.hero-bg{position:absolute;inset:0}
+.hero-bg img{width:100%;height:100%;object-fit:cover}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,10,26,.3)0%,rgba(13,10,26,.8)60%,rgba(13,10,26,1)100%)}
+.hero-content{position:relative;z-index:10;padding:48px 0 64px;display:flex;align-items:center;gap:32px}
+.hero-left{flex:1}
+.hero-right{display:none;flex-shrink:0}
+@media(min-width:1024px){.hero-right{display:block}}
+.badge{display:inline-block;padding:4px 14px;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;background:var(--dgr);color:#fff;border-radius:20px;border:1px solid rgba(255,255,255,.2)}
+.badge-dim{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;opacity:.5;margin-left:12px}
+h1{font-family:'Abril Fatface',serif;font-size:clamp(56px,9vw,120px);line-height:1}
+.subtitle{font-family:'Space Mono',monospace;font-size:13px;letter-spacing:.15em;text-transform:uppercase;color:var(--dgr);margin-top:8px;opacity:.9}
+.desc{font-size:17px;margin-top:12px;opacity:.6;max-width:520px;line-height:1.6}
+.hero-bottom{position:absolute;bottom:0;left:0;right:0;height:80px;background:var(--dd);clip-path:polygon(0 100%,100% 40%,100% 100%,0 100%)}
+.mascot{width:240px;height:240px;object-fit:contain;filter:drop-shadow(0 0 40px rgba(39,174,96,.4))}
+
+/* Score */
+.score-wrap{text-align:center;margin-top:32px}
+.score-badge{display:inline-block;padding:6px 20px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;letter-spacing:.25em;text-transform:uppercase;border-radius:20px;background:var(--dgr);color:#fff}
+.score-num{font-family:'Abril Fatface',serif;font-size:clamp(90px,14vw,160px);line-height:1;color:var(--dgr);display:inline-block;position:relative;margin-top:8px}
+.score-num small{position:absolute;right:-28px;top:12px;font-family:'Space Mono',monospace;font-size:20px;opacity:.5}
+.bar-wrap{max-width:420px;margin:20px auto 0}
+.bar-bg{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.05)}
+.bar-fill{height:100%;border-radius:99px;width:87%;background:var(--dgr);box-shadow:0 0 12px rgba(39,174,96,.5);animation:fill 1.8s ease-out}
+@keyframes fill{from{width:0}}
+.bar-labels{display:flex;justify-content:space-between;margin-top:8px;font-size:10px;font-family:'Space Mono',monospace;opacity:.4}
+.formula{font-family:'Space Mono',monospace;font-size:10px;opacity:.35;margin-top:16px}
+
+/* Quote */
+.quote{margin-top:24px;padding:16px 20px;border-left:3px solid var(--dgr);background:rgba(39,174,96,.08);border-radius:0 8px 8px 0;max-width:500px}
+.quote p{font-style:italic;font-size:14px;opacity:.7;line-height:1.5}
+.quote .attr{font-family:'Space Mono',monospace;font-size:10px;opacity:.4;margin-top:6px;text-transform:uppercase;letter-spacing:.1em}
+
+/* Thriving Banner */
+.thriving-banner{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--dgr)0%,#1e8449 50%,var(--dgr)100%)}
+.thriving-stripes{position:absolute;inset:0;opacity:.08;background-image:repeating-linear-gradient(-45deg,transparent,transparent 12px,rgba(255,255,255,.1)12px,rgba(255,255,255,.1)24px)}
+.thriving-inner{position:relative;z-index:2;padding:14px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.thriving-badge{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;letter-spacing:.2em;color:#fff;text-transform:uppercase}
+.thriving-div{width:1px;height:24px;background:rgba(255,255,255,.3)}
+.thriving-text{font-size:14px;color:rgba(255,255,255,.9);line-height:1.4}
+
+/* Section */
+.section{padding:64px 0;position:relative}
+.section-bg{position:absolute;inset:0;opacity:.15}
+.section-bg img{width:100%;height:100%;object-fit:cover}
+.section-over{position:absolute;inset:0;background:rgba(13,10,26,.92)}
+.section-in{position:relative;z-index:10}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.sh .line{flex:1;height:1px}
+.sh h3{font-family:'Abril Fatface',serif;font-size:20px;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr;gap:32px}
+@media(min-width:1024px){.grid2{grid-template-columns:1fr 1fr}}
+.panel{background:rgba(26,16,64,.6);border:1px solid rgba(39,174,96,.2);border-radius:12px;padding:24px;box-shadow:0 0 20px rgba(39,174,96,.1),inset 0 0 20px rgba(39,174,96,.03)}
+
+/* Two Sets */
+.two-sets{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:16px;border-radius:8px;overflow:hidden}
+.set{padding:12px;text-align:center}
+.set h5{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+.set p{font-size:11px;opacity:.6}
+.set1{background:rgba(42,68,148,.3)}
+.set2{background:rgba(107,47,160,.3)}
+
+/* Category */
+.cat{background:rgba(26,16,64,.5);border:1px solid rgba(39,174,96,.12);border-radius:10px;padding:16px;margin-bottom:12px}
+.cat-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cat-name{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,.8)}
+.cat-w{font-family:'Space Mono',monospace;font-size:10px;opacity:.4;margin-right:12px}
+.cat-s{font-family:'Abril Fatface',serif;font-size:28px}
+.cat-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+.cat-fill{height:100%;border-radius:99px}
+
+/* Cards */
+.cards-section{padding:64px 0}
+.cards-title{display:flex;align-items:center;gap:16px;margin-bottom:40px}
+.accent-bar{width:4px;height:48px;background:linear-gradient(180deg,var(--dgr),var(--dg),var(--dp));border-radius:2px}
+.cards-title h2{font-family:'Abril Fatface',serif;font-size:clamp(22px,3.5vw,32px);color:#fff}
+.cards-title p{font-size:13px;opacity:.4;margin-top:4px}
+.cat-sh{display:flex;align-items:center;gap:8px;margin:40px 0 16px}
+.cat-sh h3{font-family:'Quicksand',sans-serif;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.cat-sh .wb{font-family:'Space Mono',monospace;font-size:10px;padding:3px 10px;border-radius:12px}
+.cg{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:768px){.cg{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1200px){.cg3{grid-template-columns:repeat(3,1fr)}}
+
+/* Card */
+.card{position:relative;overflow:hidden;border-radius:12px;background:rgba(26,16,64,.5);border:1px solid rgba(39,174,96,.12);padding:18px;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(39,174,96,.15)}
+.card-acc{position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.card-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px}
+.card-info h4{font-family:'Quicksand',sans-serif;font-size:13px;font-weight:700;color:rgba(255,255,255,.9)}
+.card-meta{font-family:'Space Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.08em;opacity:.35;margin-top:2px}
+.card-badge{font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.08em;padding:3px 10px;text-transform:uppercase;border-radius:12px}
+.card-score{display:flex;align-items:flex-end;gap:12px;margin-bottom:8px}
+.card-score .big{font-family:'Abril Fatface',serif;font-size:38px;line-height:1}
+.card-score .chg{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;padding-bottom:6px}
+.card-score .chg-l{font-family:'Space Mono',monospace;font-size:9px;opacity:.35;display:block}
+.card-raw{font-size:12px;opacity:.55;margin-bottom:10px}
+.spark{height:36px;margin:0 -4px}
+.spark svg{width:100%;height:100%}
+.card-joke{font-size:11px;font-style:italic;opacity:.35;margin-top:10px;line-height:1.4;border-top:1px solid rgba(255,255,255,.05);padding-top:10px}
+
+/* Divider */
+.divider{height:60px;background:linear-gradient(135deg,var(--dgr),var(--dp));clip-path:polygon(0 0,100% 40%,100% 100%,0 60%);margin-top:-20px}
+
+/* Table */
+.tsec{position:relative;padding:64px 0;overflow:hidden}
+.tsec .bg{position:absolute;inset:0;opacity:.08}
+.tsec .bg img{width:100%;height:100%;object-fit:cover}
+.tsec .ov{position:absolute;inset:0;background:rgba(13,10,26,.95)}
+.tsec .in{position:relative;z-index:10}
+table{width:100%;border-collapse:collapse;font-size:13px;overflow-x:auto;display:block}
+@media(min-width:1024px){table{display:table}}
+th{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:12px 10px;text-align:center;background:rgba(26,16,64,.6)}
+th:nth-child(1),th:nth-child(2){text-align:left;color:var(--dg)}
+th:nth-child(n+3):nth-child(-n+8){color:rgba(255,255,255,.35)}
+th:last-child{color:var(--dg)}
+td{padding:10px;text-align:center}
+tr:nth-child(even){background:rgba(26,16,64,.3)}
+tr:nth-child(odd){background:rgba(13,10,26,.5)}
+tr:hover{background:rgba(39,174,96,.1)}
+.nc{text-align:left}
+.nc strong{color:rgba(255,255,255,.9);font-weight:600}
+.nc .ct{font-family:'Space Mono',monospace;font-size:9px;opacity:.3;text-transform:uppercase;margin-left:8px}
+.sc{font-family:'Abril Fatface',serif;font-size:15px}
+.sb{font-family:'Space Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.08em;padding:3px 10px;border-radius:12px;text-transform:uppercase;display:inline-block}
+
+/* Footer */
+footer{padding:40px 0;background:rgba(13,10,26,.95);border-top:1px solid rgba(39,174,96,.15)}
+.foot{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+@media(min-width:768px){.foot{flex-direction:row;justify-content:space-between;text-align:right}}
+.flogo{font-family:'Abril Fatface',serif;font-size:24px}
+.fver{font-family:'Space Mono',monospace;font-size:10px;opacity:.3;margin-left:12px}
+.fform{font-size:11px;opacity:.3}
+.ftag{font-family:'Space Mono',monospace;font-size:10px;opacity:.2;margin-top:4px;font-style:italic}
+</style>
+</head>
+<body>
+
+<!-- ===== TICKER ===== -->
+<div class="ticker">
+<div class="ticker-inner">
+<div class="ticker-label"><span>&#9889; WHARF RAT</span></div>
+<div class="ticker-scroll">
+<div class="ticker-track">
+<span class="ticker-item">SETBREAK: NS attended Wharf Rat circle at every show this month — yellow badge worn with pride</span>
+<span class="ticker-item">DARK STAR: Sitting with feelings through the entire jam — no reaching, just presence</span>
+<span class="ticker-item">LOT REPORT: Arrived with sober crew, hit the Wharf Rat meetup, danced the whole show</span>
+<span class="ticker-item">TAPE TRADER: Shared 3 curated sober playlists with newcomers this week — giving back through music</span>
+<span class="ticker-item">AUGUST WEST: Flight plan is solid — meetings, sponsor, step work, AND the music. Both sets covered.</span>
+<span class="ticker-item">SET &amp; SETTING: Every show attended with sober friends, exit plan in place, sponsor notified</span>
+<span class="ticker-item">SPONSOR: Called sponsor twice this week BEFORE making decisions — that's the move</span>
+<span class="ticker-item">TWO SETS: Perfect balance — AA provides structure, the Dead provides the spiritual expansion</span>
+<span class="ticker-item">STEP WORK: Actively working Step 10 with sponsor — daily inventory becoming second nature</span>
+<span class="ticker-item">META: The Dead is fully integrated INTO recovery, not replacing it. This is what it looks like.</span>
+<span class="ticker-item">SETBREAK: NS attended Wharf Rat circle at every show this month — yellow badge worn with pride</span>
+<span class="ticker-item">DARK STAR: Sitting with feelings through the entire jam — no reaching, just presence</span>
+<span class="ticker-item">LOT REPORT: Arrived with sober crew, hit the Wharf Rat meetup, danced the whole show</span>
+<span class="ticker-item">TAPE TRADER: Shared 3 curated sober playlists with newcomers this week — giving back through music</span>
+<span class="ticker-item">AUGUST WEST: Flight plan is solid — meetings, sponsor, step work, AND the music. Both sets covered.</span>
+<span class="ticker-item">SET &amp; SETTING: Every show attended with sober friends, exit plan in place, sponsor notified</span>
+<span class="ticker-item">SPONSOR: Called sponsor twice this week BEFORE making decisions — that's the move</span>
+<span class="ticker-item">TWO SETS: Perfect balance — AA provides structure, the Dead provides the spiritual expansion</span>
+<span class="ticker-item">STEP WORK: Actively working Step 10 with sponsor — daily inventory becoming second nature</span>
+<span class="ticker-item">META: The Dead is fully integrated INTO recovery, not replacing it. This is what it looks like.</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+<div class="hero-bg">
+<img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663324464762/WxsCQaJXZtNftXfVci2dLV/ns-hero-banner-XxAcsx53HQ9P4RyrotsWXZ.webp" alt="">
+<div class="hero-overlay"></div>
+</div>
+<div class="container hero-content">
+<div class="hero-left">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+<span class="badge">&#127801; LIVE SETLIST</span>
+<span class="badge-dim">TOUR 2025-26</span>
+</div>
+<h1><span style="color:var(--dp)">NS</span><span style="color:var(--dg)">.</span><span style="color:#fff">SOBER</span></h1>
+<p class="subtitle">Wharf Rat Recovery Dashboard</p>
+<p class="desc">Tracking sobriety through the lens of a Deadhead. Because recovery needs both a first set and a second set. And she's playing both beautifully.</p>
+
+<!-- SCORE -->
+<div class="score-wrap">
+<div class="score-badge">&#10024; THRIVING</div>
+<div><span class="score-num">87<small>/100</small></span></div>
+<div class="bar-wrap">
+<div class="bar-bg"><div class="bar-fill"></div></div>
+<div class="bar-labels">
+<span>0</span>
+<span style="color:var(--dr)">DANGER</span>
+<span style="color:var(--do)">WARNING</span>
+<span style="color:var(--dg)">DRIFTING</span>
+<span style="color:var(--dgr)">THRIVING</span>
+<span>100</span>
+</div>
+</div>
+<p class="formula">Score = 40% AA Program + 30% Dead as Recovery Tool + 30% Set &amp; Setting</p>
+</div>
+
+<div class="quote">
+<p>"She's a Wharf Rat through and through — the music fuels the program, and the program makes the music hit different."</p>
+<div class="attr">The Meta-Heuristic — Passed</div>
+</div>
+</div>
+<div class="hero-right">
+<img class="mascot" src="https://d2xsxph8kpxj0f.cloudfront.net/310519663324464762/WxsCQaJXZtNftXfVci2dLV/ns-dancing-bear-dqVNC3hMGmbRuj9PLNUg6Q.webp" alt="Wharf Rat Dancing Bear">
+</div>
+</div>
+<div class="hero-bottom"></div>
+</section>
+
+<!-- ===== THRIVING BANNER ===== -->
+<div class="thriving-banner">
+<div class="thriving-stripes"></div>
+<div class="container thriving-inner">
+<span class="thriving-badge">&#10024; THRIVING ZONE</span>
+<div class="thriving-div"></div>
+<span class="thriving-text">All heuristics trending upward. The Dead is fully integrated into recovery — not replacing it. Strong sponsor contact, consistent meetings, active service. This is what a Wharf Rat looks like.</span>
+</div>
+</div>
+
+<!-- ===== TREND + CATEGORY ===== -->
+<section class="section">
+<div class="section-bg"><img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663324464762/WxsCQaJXZtNftXfVci2dLV/ns-stats-bg-MMSDDp9W8NQak8APEwu7ts.webp" alt=""></div>
+<div class="section-over"></div>
+<div class="container section-in">
+<div class="grid2">
+
+<!-- Trend Chart -->
+<div class="panel">
+<div class="sh">
+<div class="line" style="background:rgba(39,174,96,.3)"></div>
+<h3 style="color:var(--dgr)">6-Month Trend</h3>
+<div class="line" style="background:rgba(39,174,96,.3)"></div>
+</div>
+<!-- SVG Chart: scores 58,65,72,78,83,87 (upward) -->
+<!-- y = 230 - (score/100)*200 -->
+<!-- 58→114, 65→100, 72→86, 78→74, 83→64, 87→56 -->
+<svg viewBox="0 0 600 260" style="width:100%;height:280px">
+<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#27ae60" stop-opacity=".35"/><stop offset="100%" stop-color="#27ae60" stop-opacity=".03"/></linearGradient></defs>
+<line x1="60" y1="30" x2="560" y2="30" stroke="rgba(255,255,255,.04)"/>
+<line x1="60" y1="80" x2="560" y2="80" stroke="rgba(255,255,255,.04)"/>
+<line x1="60" y1="130" x2="560" y2="130" stroke="rgba(255,255,255,.04)"/>
+<line x1="60" y1="180" x2="560" y2="180" stroke="rgba(255,255,255,.04)"/>
+<line x1="60" y1="230" x2="560" y2="230" stroke="rgba(255,255,255,.04)"/>
+<!-- Reference lines -->
+<line x1="60" y1="80" x2="560" y2="80" stroke="#27ae60" stroke-dasharray="6 4"/>
+<text x="565" y="83" font-family="'Space Mono',monospace" font-size="9" fill="#27ae60">THRIVING</text>
+<line x1="60" y1="130" x2="560" y2="130" stroke="#f1c40f" stroke-dasharray="6 4"/>
+<text x="565" y="133" font-family="'Space Mono',monospace" font-size="9" fill="#f1c40f">DRIFTING</text>
+<line x1="60" y1="180" x2="560" y2="180" stroke="#e67e22" stroke-dasharray="6 4"/>
+<text x="565" y="183" font-family="'Space Mono',monospace" font-size="9" fill="#e67e22">WARNING</text>
+<!-- Y labels -->
+<text x="45" y="34" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="end">100</text>
+<text x="45" y="84" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="end">75</text>
+<text x="45" y="134" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="end">55</text>
+<text x="45" y="184" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="end">35</text>
+<text x="45" y="234" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="end">0</text>
+<!-- X labels -->
+<text x="100" y="252" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="middle">Nov '25</text>
+<text x="192" y="252" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="middle">Dec '25</text>
+<text x="284" y="252" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="middle">Jan '26</text>
+<text x="376" y="252" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="middle">Feb '26</text>
+<text x="468" y="252" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="middle">Mar '26</text>
+<text x="560" y="252" font-family="'Space Mono',monospace" font-size="10" fill="rgba(255,255,255,.35)" text-anchor="middle">Apr '26</text>
+<!-- Area + Line (going UP) -->
+<polygon fill="url(#ag)" points="100,114 192,100 284,86 376,74 468,64 560,56 560,230 100,230"/>
+<polyline fill="none" stroke="#27ae60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="100,114 192,100 284,86 376,74 468,64 560,56"/>
+<circle cx="100" cy="114" r="5" fill="#f1c40f" stroke="#f1c40f" stroke-width="2"/>
+<circle cx="192" cy="100" r="5" fill="#f1c40f" stroke="#f1c40f" stroke-width="2"/>
+<circle cx="284" cy="86" r="5" fill="#f1c40f" stroke="#f1c40f" stroke-width="2"/>
+<circle cx="376" cy="74" r="5" fill="#f1c40f" stroke="#f1c40f" stroke-width="2"/>
+<circle cx="468" cy="64" r="5" fill="#f1c40f" stroke="#f1c40f" stroke-width="2"/>
+<circle cx="560" cy="56" r="5" fill="#f1c40f" stroke="#f1c40f" stroke-width="2"/>
+</svg>
+<div class="two-sets">
+<div class="set set1"><h5>First Set = AA</h5><p>Structure, grounding, opening</p></div>
+<div class="set set2"><h5>Second Set = The Dead</h5><p>Exploratory, spiritual, expansive</p></div>
+</div>
+</div>
+
+<!-- Category Breakdown -->
+<div class="panel">
+<div class="sh">
+<div class="line" style="background:rgba(107,47,160,.4)"></div>
+<h3 style="color:var(--dp)">Category Breakdown</h3>
+<div class="line" style="background:rgba(107,47,160,.4)"></div>
+</div>
+
+<div class="cat">
+<div class="cat-h"><span class="cat-name">AA Program Health (First Set)</span><div style="display:flex;align-items:center"><span class="cat-w">40%</span><span class="cat-s" style="color:#27ae60">88</span></div></div>
+<div class="cat-bar"><div class="cat-fill" style="width:88%;background:#27ae60;box-shadow:0 0 8px rgba(39,174,96,.4)"></div></div>
+</div>
+
+<div class="cat">
+<div class="cat-h"><span class="cat-name">Dead as Recovery Tool (Second Set)</span><div style="display:flex;align-items:center"><span class="cat-w">30%</span><span class="cat-s" style="color:#27ae60">85</span></div></div>
+<div class="cat-bar"><div class="cat-fill" style="width:85%;background:#27ae60;box-shadow:0 0 8px rgba(39,174,96,.4)"></div></div>
+</div>
+
+<div class="cat">
+<div class="cat-h"><span class="cat-name">Set &amp; Setting Safety</span><div style="display:flex;align-items:center"><span class="cat-w">30%</span><span class="cat-s" style="color:#27ae60">88</span></div></div>
+<div class="cat-bar"><div class="cat-fill" style="width:88%;background:#27ae60;box-shadow:0 0 8px rgba(39,174,96,.4)"></div></div>
+</div>
+</div>
+
+</div>
+</div>
+</section>
+
+<!-- ===== HEURISTIC CARDS ===== -->
+<section class="cards-section">
+<div class="container">
+<div class="cards-title">
+<div class="accent-bar"></div>
+<div><h2>The Wharf Rat Heuristics</h2><p>Individual metric breakdown — where the music meets the program</p></div>
+</div>
+
+<!-- AA PROGRAM HEALTH -->
+<div class="cat-sh"><span style="font-size:16px">&#128218;</span><h3 style="color:var(--db)">AA Program Health</h3><span class="wb" style="background:rgba(42,68,148,.2);color:var(--db)">40% weight</span></div>
+<div class="cg cg3">
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#9992;</div><div class="card-info"><h4>August West</h4><span class="card-meta">#1 — program</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">88</span><div><span class="chg" style="color:#27ae60">+8</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>Strong plan</strong> flight plan status</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,32 43,26 82,20 121,14 160,8 196,4" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"She's got the spirit AND the structure. August West would be proud."</p></div>
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#128101;</div><div class="card-info"><h4>Meetings</h4><span class="card-meta">#2 — program</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">90</span><div><span class="chg" style="color:#27ae60">+5</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>4-5x/week</strong> meetings/week</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,30 43,25 82,18 121,13 160,7 196,3" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Consistent attendance without needing to chair every single one. Growth."</p></div>
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#128222;</div><div class="card-info"><h4>Sponsor</h4><span class="card-meta">#3 — program</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">86</span><div><span class="chg" style="color:#27ae60">+8</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>2x/week</strong> contact freq</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,33 43,27 82,21 121,15 160,9 196,4" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Calls BEFORE the decision, not after. That's how you do it."</p></div>
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#128220;</div><div class="card-info"><h4>Step Work</h4><span class="card-meta">#4 — program</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">86</span><div><span class="chg" style="color:#27ae60">+6</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>Active (Step 10)</strong> engagement</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,32 43,26 82,20 121,14 160,8 196,4" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Daily inventory becoming second nature. The steps are alive, not just checked off."</p></div>
+</div>
+
+<!-- DEAD AS RECOVERY TOOL -->
+<div class="cat-sh"><span style="font-size:16px">&#127801;</span><h3 style="color:var(--dp)">Dead as Recovery Tool</h3><span class="wb" style="background:rgba(107,47,160,.2);color:var(--dp)">30% weight</span></div>
+<div class="cg cg3">
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#128997;</div><div class="card-info"><h4>Wharf Rat</h4><span class="card-meta">#6 — dead</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">90</span><div><span class="chg" style="color:#27ae60">+8</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>Every show</strong> setbreak circles</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,30 43,24 82,18 121,12 160,7 196,3" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Yellow badge on, circle joined, newcomers welcomed. This is service at the show."</p></div>
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#127932;</div><div class="card-info"><h4>Tape Trader</h4><span class="card-meta">#7 — dead</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">82</span><div><span class="chg" style="color:#27ae60">+7</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>Sharing</strong> sharing index</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,33 43,27 82,21 121,15 160,9 196,5" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Making sober playlists for newcomers, bringing people to Wharf Rat meetups. Giving back."</p></div>
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#11088;</div><div class="card-info"><h4>Dark Star</h4><span class="card-meta">#8 — dead</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">84</span><div><span class="chg" style="color:#27ae60">+8</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>Present</strong> tolerance level</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,32 43,26 82,20 121,14 160,8 196,4" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Sitting in the formless space, fully present. Feelings crest and resolve. She stays."</p></div>
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#127911;</div><div class="card-info"><h4>Music Use</h4><span class="card-meta">#9 — dead</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">82</span><div><span class="chg" style="color:#27ae60">+7</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>Meditation</strong> usage quality</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,33 43,27 82,21 121,15 160,9 196,5" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Using jams for emotional processing, not avoidance. The music is medicine, not escape."</p></div>
+</div>
+
+<!-- SET & SETTING SAFETY -->
+<div class="cat-sh"><span style="font-size:16px">&#9889;</span><h3 style="color:var(--do)">Set &amp; Setting Safety</h3><span class="wb" style="background:rgba(230,126,34,.2);color:var(--do)">30% weight</span></div>
+<div class="cg cg3">
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#127926;</div><div class="card-info"><h4>Set &amp; Setting</h4><span class="card-meta">#5 — setting</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">90</span><div><span class="chg" style="color:#27ae60">+8</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>-5 risk</strong> risk score</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,30 43,24 82,18 121,12 160,7 196,3" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Sober friends, Wharf Rat meetup planned, sponsor knows, exit plan ready. Risk score negative."</p></div>
+
+<div class="card"><div class="card-acc" style="background:linear-gradient(90deg,#27ae60,transparent)"></div><div class="card-top"><div style="display:flex;align-items:center;gap:10px"><div class="card-icon" style="background:rgba(39,174,96,.1)">&#9775;</div><div class="card-info"><h4>Two Sets</h4><span class="card-meta">#10 — setting</span></div></div><span class="card-badge" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></div><div class="card-score"><span class="big" style="color:#27ae60">86</span><div><span class="chg" style="color:#27ae60">+8</span><span class="chg-l">vs last month</span></div></div><div class="card-raw">Current: <strong>Balanced</strong> balance index</div><div class="spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none"><polyline points="4,32 43,26 82,20 121,14 160,8 196,4" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="card-joke">"Both sets playing in harmony. Structure AND flow. Program AND music. Complete."</p></div>
+</div>
+
+</div>
+</section>
+
+<!-- ===== DIVIDER ===== -->
+<div class="divider"></div>
+
+<!-- ===== FULL STATS TABLE ===== -->
+<section class="tsec">
+<div class="bg"><img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663324464762/WxsCQaJXZtNftXfVci2dLV/ns-stats-bg-MMSDDp9W8NQak8APEwu7ts.webp" alt=""></div>
+<div class="ov"></div>
+<div class="container in">
+<div class="sh" style="margin-bottom:24px">
+<div class="line" style="background:rgba(39,174,96,.3)"></div>
+<h3 style="color:var(--dgr)">Full Tour Stats</h3>
+<div class="line" style="background:rgba(39,174,96,.3)"></div>
+</div>
+
+<table>
+<thead><tr>
+<th>#</th><th>Heuristic</th><th>Nov '25</th><th>Dec '25</th><th>Jan '26</th><th>Feb '26</th><th>Mar '26</th><th>Apr '26</th><th>Status</th>
+</tr></thead>
+<tbody>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">1</td><td class="nc"><strong>August West</strong><span class="ct">program</span></td><td class="sc" style="color:#f1c40f">58</td><td class="sc" style="color:#f1c40f">65</td><td class="sc" style="color:#f1c40f">72</td><td class="sc" style="color:#27ae60">80</td><td class="sc" style="color:#27ae60">80</td><td class="sc" style="color:#27ae60">88</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">2</td><td class="nc"><strong>Meetings</strong><span class="ct">program</span></td><td class="sc" style="color:#f1c40f">62</td><td class="sc" style="color:#f1c40f">68</td><td class="sc" style="color:#27ae60">75</td><td class="sc" style="color:#27ae60">82</td><td class="sc" style="color:#27ae60">85</td><td class="sc" style="color:#27ae60">90</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">3</td><td class="nc"><strong>Sponsor</strong><span class="ct">program</span></td><td class="sc" style="color:#f1c40f">55</td><td class="sc" style="color:#f1c40f">62</td><td class="sc" style="color:#f1c40f">70</td><td class="sc" style="color:#27ae60">76</td><td class="sc" style="color:#27ae60">78</td><td class="sc" style="color:#27ae60">86</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">4</td><td class="nc"><strong>Step Work</strong><span class="ct">program</span></td><td class="sc" style="color:#f1c40f">55</td><td class="sc" style="color:#f1c40f">62</td><td class="sc" style="color:#f1c40f">68</td><td class="sc" style="color:#27ae60">76</td><td class="sc" style="color:#27ae60">80</td><td class="sc" style="color:#27ae60">86</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">5</td><td class="nc"><strong>Set &amp; Setting</strong><span class="ct">setting</span></td><td class="sc" style="color:#f1c40f">60</td><td class="sc" style="color:#f1c40f">68</td><td class="sc" style="color:#27ae60">75</td><td class="sc" style="color:#27ae60">80</td><td class="sc" style="color:#27ae60">82</td><td class="sc" style="color:#27ae60">90</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">6</td><td class="nc"><strong>Wharf Rat</strong><span class="ct">dead</span></td><td class="sc" style="color:#f1c40f">58</td><td class="sc" style="color:#f1c40f">65</td><td class="sc" style="color:#f1c40f">74</td><td class="sc" style="color:#27ae60">80</td><td class="sc" style="color:#27ae60">82</td><td class="sc" style="color:#27ae60">90</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">7</td><td class="nc"><strong>Tape Trader</strong><span class="ct">dead</span></td><td class="sc" style="color:#e67e22">52</td><td class="sc" style="color:#f1c40f">58</td><td class="sc" style="color:#f1c40f">65</td><td class="sc" style="color:#f1c40f">72</td><td class="sc" style="color:#27ae60">75</td><td class="sc" style="color:#27ae60">82</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">8</td><td class="nc"><strong>Dark Star</strong><span class="ct">dead</span></td><td class="sc" style="color:#f1c40f">55</td><td class="sc" style="color:#f1c40f">62</td><td class="sc" style="color:#f1c40f">70</td><td class="sc" style="color:#27ae60">76</td><td class="sc" style="color:#27ae60">76</td><td class="sc" style="color:#27ae60">84</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">9</td><td class="nc"><strong>Music Use</strong><span class="ct">dead</span></td><td class="sc" style="color:#e67e22">50</td><td class="sc" style="color:#f1c40f">58</td><td class="sc" style="color:#f1c40f">66</td><td class="sc" style="color:#f1c40f">72</td><td class="sc" style="color:#27ae60">75</td><td class="sc" style="color:#27ae60">82</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+<tr><td style="font-family:'Space Mono',monospace;font-size:11px;opacity:.4;text-align:left;padding-left:12px">10</td><td class="nc"><strong>Two Sets</strong><span class="ct">setting</span></td><td class="sc" style="color:#f1c40f">55</td><td class="sc" style="color:#f1c40f">62</td><td class="sc" style="color:#f1c40f">70</td><td class="sc" style="color:#27ae60">76</td><td class="sc" style="color:#27ae60">78</td><td class="sc" style="color:#27ae60">86</td><td><span class="sb" style="background:rgba(39,174,96,.15);color:#27ae60">THRIVING</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+<div class="container foot">
+<div><span class="flogo"><span style="color:var(--dp)">NS</span><span style="color:var(--dg)">.</span><span style="color:rgba(255,255,255,.4)">SOBER</span></span><span class="fver">v1.0 — Tour 2025-26</span></div>
+<div><p class="fform">Score = 40% AA Program Health + 30% Dead as Recovery Tool + 30% Set &amp; Setting Safety</p><p class="ftag">"I got up and flew away" — with a flight plan, a sponsor, and a sober crew</p></div>
+</div>
+</footer>
+
+</body>
+</html>
